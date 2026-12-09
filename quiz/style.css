@@ -64,7 +64,6 @@ input.bad{border-color:#ff9d9d}
 #s5 h2{font-size:clamp(26px,4.2dvh + 1vw,40px)}
 #s5 .sub{margin:6px 0 10px;font-size:clamp(14px,2dvh,16px);color:var(--mute)}
 .cal{flex:1;min-height:0;background:#fff;border-radius:14px;overflow:hidden;border:1px solid var(--gold)}
-.cal .calendly-inline-widget{height:100%;min-width:300px}
 .cal iframe{width:100%;height:100%;border:0}
 /* footer */
 footer{flex:none;text-align:center;font-size:11px;color:var(--mute);padding:8px 0 calc(8px + env(safe-area-inset-bottom));line-height:1.35}

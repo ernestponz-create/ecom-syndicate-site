@@ -6,7 +6,6 @@ var LIVE_HOSTS = ["ernestponz-create.github.io", "ecomsyndicatehq.com", "www.eco
 var LEAD_ENDPOINT = LIVE_HOSTS.indexOf(location.hostname) !== -1
   ? "https://jgujrubjdittbgjwzhwn.supabase.co/functions/v1/lead-intake"
   : "/mock-lead-intake";
-var CALENDLY_URL  = "https://calendly.com/ernestponz/30min";
 var SOURCE_PAGE   = "shortform"; // lead-intake stores this as lead_source via normLeadSource(); 'shortform' is a valid slug
 /* ================== */
 
@@ -40,13 +39,6 @@ var SOURCE_PAGE   = "shortform"; // lead-intake stores this as lead_source via n
       }).catch(function () { return null; });
     } catch (e) { return Promise.resolve(null); }
   }
-
-  window.addEventListener("message", function (e) {
-    try {
-      if (!/^https:\/\/([a-z0-9-]+\.)*calendly\.com$/.test(e.origin || "")) return;
-      if (e.data && e.data.event === "calendly.event_scheduled") track("calendly_booked", { source_page: SOURCE_PAGE });
-    } catch (x) {}
-  });
 
   var form = $("lead-form"), err = $("err"), send = $("send");
 
@@ -143,21 +135,10 @@ var SOURCE_PAGE   = "shortform"; // lead-intake stores this as lead_source via n
 
   function showFinal() {
     $("ft").innerHTML = "Thanks, <span class='gold'>" + esc(first(lead.name)) + "</span>";
-    $("fs").textContent = "Choose a time for your free strategy call with our team.";
-    $("fe").textContent = "Free strategy call";
+    $("fs").textContent = "A rep will call you.";
+    $("fe").textContent = "Thanks";
     $("sc").classList.remove("on");
     $("s5").classList.add("on");
-    $("app").classList.add("wide");
-    var url = CALENDLY_URL + "?hide_gdpr_banner=1&name=" + encodeURIComponent(lead.name || "") + "&email=" + encodeURIComponent(lead.email || "") + (window.ESYAttr ? ESYAttr.calendlyQuery() : "");
-    var cal = $("cal"); cal.innerHTML = "";
-    var div = document.createElement("div"); div.className = "calendly-inline-widget"; div.setAttribute("data-url", url);
-    div.style.cssText = "min-width:300px;height:100%;"; cal.appendChild(div);
-    if (window.Calendly && Calendly.initInlineWidget) { Calendly.initInlineWidget({ url: url, parentElement: div }); }
-    else {
-      var s = document.createElement("script"); s.src = "https://assets.calendly.com/assets/external/widget.js"; s.async = true;
-      s.onload = function () { if (window.Calendly) Calendly.initInlineWidget({ url: url, parentElement: div }); };
-      document.body.appendChild(s);
-    }
   }
 
   function first(n) { return (n || "").split(/\s+/)[0] || "there"; }

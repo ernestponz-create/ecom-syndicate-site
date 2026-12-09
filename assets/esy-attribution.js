@@ -4,7 +4,6 @@
    - Last touch: localStorage "esy_last_touch", replaced whenever the URL carries campaign params.
    - Sets the Meta _fbc cookie from fbclid (fb.1.<ms>.<fbclid>) if the pixel hasn't already.
    - payload(): attribution fields sent to lead-intake (incl. a shared event_id for pixel/CAPI dedup).
-   - calendlyQuery(): utm_* params for the Calendly embed so bookings keep the ad source.
    No personal data is stored here. */
 (function () {
   var KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "utm_id", "fbclid"];
@@ -78,11 +77,6 @@
       if (/^TEST[A-Za-z0-9]+$/.test(tc)) out.test_event_code = tc;
       ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"].forEach(function (k) { out[k] = cur[k] || ""; });
       return out;
-    },
-    calendlyQuery: function () {
-      var cur = this.current(), p = [];
-      ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"].forEach(function (k) { if (cur[k]) p.push(k + "=" + encodeURIComponent(cur[k])); });
-      return p.length ? "&" + p.join("&") : "";
     }
   };
 })();

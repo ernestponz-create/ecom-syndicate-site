@@ -1,6 +1,5 @@
 /* ===== CONFIG ===== */
 const LEAD_ENDPOINT = "https://jgujrubjdittbgjwzhwn.supabase.co/functions/v1/lead-intake";
-const CALENDLY_URL  = "https://calendly.com/ernestponz/30min";
 const SOURCE_PAGE   = "quiz";
 /* ================== */
 
@@ -40,7 +39,7 @@ const SOURCE_PAGE   = "quiz";
     if (name === "intro") return { step: 0, question: "intro" };
     if (name === "q") return { step: qi + 1, question: QUESTIONS[qi].text, question_key: QUESTIONS[qi].key };
     if (name === "contact") return { step: QUESTIONS.length + 1, question: "contact form" };
-    return { step: QUESTIONS.length + 2, question: "calendly booking" };
+    return { step: QUESTIONS.length + 2, question: "thank you" };
   }
   var seen = {}, stepStart = Date.now(), curStep = null, scrollHit = {};
   var campaign = {};
@@ -87,14 +86,6 @@ const SOURCE_PAGE   = "quiz";
       }).catch(function () { return null; });
     } catch (e) { return Promise.resolve(null); }
   }
-  /* Calendly booking: Calendly posts {event:"calendly.event_scheduled"} from its iframe */
-  window.addEventListener("message", function (e) {
-    try {
-      if (!/^https:\/\/([a-z0-9-]+\.)*calendly\.com$/.test(e.origin || "")) return;
-      if (e.data && e.data.event === "calendly.event_scheduled") track("calendly_booked", { step: stepInfo("final").step, readiness: answers.readiness || "" });
-    } catch (x) {}
-  });
-
   function show(name) {
     sendStepTime("step_change");
     view = name;
@@ -207,7 +198,7 @@ const SOURCE_PAGE   = "quiz";
       .catch(function (ex) {
         console.warn("lead-intake failed", ex); attempts++;
         track("lead_form_failed", { attempt: attempts });
-        if (attempts >= 2) { showFinal(); return; } // don't strand the visitor: let them book anyway
+        if (attempts >= 2) { showFinal(); return; } // don't strand the visitor
         err.textContent = "Something went wrong. Please tap the button to try again.";
         send.disabled = false; send.textContent = "Try again";
       });
@@ -224,29 +215,16 @@ const SOURCE_PAGE   = "quiz";
     if (id) ident("lead_" + id); else hashEmail(d.email).then(function (h) { ident(h ? "sha256_" + h : null); });
   }
 
-  /* ---- final: Calendly ---- */
+  /* ---- final: thank-you (Calendly booking removed 2026-12-09; the CRM team calls the lead) ---- */
   function showFinal() {
-    var notYet = !/^yes/i.test(answers.readiness || "");
-    $("ft").innerHTML = notYet ? "Thanks, <span class='gold'>" + esc(first(lead.name)) + "</span>" : "You qualify \u2014 <span class='gold'>pick a time</span>";
-    $("fs").textContent = notYet
-      ? "No pressure. If you'd like to learn how it works, grab a time for a free call whenever you're ready."
-      : "Choose a time for your free strategy call with our team.";
-    $("fe").textContent = notYet ? "Free call" : "You're in";
+    $("ft").innerHTML = "Thanks, <span class='gold'>" + esc(first(lead.name)) + "</span>";
+    $("fs").textContent = "A rep will call you.";
+    $("fe").textContent = "Thanks";
     show("final");
-    var url = CALENDLY_URL + "?hide_gdpr_banner=1&name=" + encodeURIComponent(lead.name || "") + "&email=" + encodeURIComponent(lead.email || "") + (window.ESYAttr ? ESYAttr.calendlyQuery() : "");
-    var cal = $("cal"); cal.innerHTML = "";
-    var div = document.createElement("div"); div.className = "calendly-inline-widget"; div.setAttribute("data-url", url);
-    div.style.cssText = "min-width:300px;height:100%;"; cal.appendChild(div);
-    if (window.Calendly && Calendly.initInlineWidget) { Calendly.initInlineWidget({ url: url, parentElement: div }); }
-    else {
-      var s = document.createElement("script"); s.src = "https://assets.calendly.com/assets/external/widget.js"; s.async = true;
-      s.onload = function () { if (window.Calendly) Calendly.initInlineWidget({ url: url, parentElement: div }); };
-      document.body.appendChild(s);
-    }
   }
   /* Opens on question 1 (intro screen removed 2026-11-25).
      quiz_started now fires when Q1 is shown, not when a Start button is tapped.
-     Step numbers stay: Q1–Q4 = 1–4, contact = 5, Calendly = 6. */
+     Step numbers stay: Q1–Q4 = 1–4, contact = 5, thank-you = 6. */
   qi = 0;
   track("quiz_started", { step: 1, question: QUESTIONS[0].text, question_key: QUESTIONS[0].key });
   renderQ();
