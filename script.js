@@ -1,7 +1,7 @@
 (function () {
   var yr = document.getElementById("yr"); if (yr) yr.textContent = new Date().getFullYear();
   document.querySelectorAll("[data-contact-email]").forEach(function (el) {
-    var e = "ernestponz@gmail.com"; el.innerHTML = '<a href="mailto:' + e + '">' + e + "</a>";
+    var e = "team@ecomsyndicatehq.com"; el.innerHTML = '<a href="mailto:' + e + '">' + e + "</a>";
   });
   var head = document.getElementById("head");
   var onScroll = function () { if (head) head.classList.toggle("scrolled", window.scrollY > 10); };
