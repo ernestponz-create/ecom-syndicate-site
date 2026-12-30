@@ -121,7 +121,46 @@ const SOURCE_PAGE   = "quiz";
     });
     show("q");
   }
+  /* ---- MissionCtrl reverse reroute ----
+     Existing store owners belong in the MissionCtrl webinar funnel.
+     Q1 "I have a store, but it's not profitable yet" / "I have a profitable store"
+     -> https://www.missionctrl.pro/webinar, keeping every query param (UTMs, fbclid, gclid)
+     and any UTMs saved earlier in the session, then adding rerouted_from=eshq_quiz.
+     Nothing is sent to the CRM here: the visitor has not given contact details yet. */
+  var MISSIONCTRL_WEBINAR = "https://www.missionctrl.pro/webinar";
+  var STORE_OWNER_ANSWERS = [
+    "I have a store, but it's not profitable yet",
+    "I have a profitable store" ];
+  var REROUTE_KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content", "utm_id", "fbclid", "gclid", "ttclid", "msclkid"];
+  var rerouting = false;
+  function storedCampaign() {
+    var out = {}, sessionTouch = {}, sessionUtms = {};
+    try { sessionTouch = JSON.parse(sessionStorage.getItem("esy_session_touch") || "{}") || {}; } catch (e) {}
+    try { sessionUtms = JSON.parse(sessionStorage.getItem("esy_utms") || "{}") || {}; } catch (e) {}
+    REROUTE_KEYS.forEach(function (k) {
+      var v = sessionTouch[k] || sessionUtms[k] || campaign[k] || "";
+      if (v) out[k] = v;
+    });
+    return out;
+  }
+  function rerouteToMissionCtrl() {
+    if (rerouting) return true;
+    var dest;
+    try { dest = new URL(MISSIONCTRL_WEBINAR); } catch (e) { return false; }
+    try {
+      var qs = new URLSearchParams(location.search);
+      qs.forEach(function (v, k) { if (k !== "rerouted_from") dest.searchParams.set(k, v); });
+      var stored = storedCampaign();
+      Object.keys(stored).forEach(function (k) { if (stored[k] && !dest.searchParams.get(k)) dest.searchParams.set(k, stored[k]); });
+    } catch (e) {}
+    dest.searchParams.set("rerouted_from", "eshq_quiz");
+    rerouting = true;
+    track("quiz_rerouted_missionctrl", { answer: answers.situation || "" });
+    setTimeout(function () { location.assign(dest.toString()); }, 200);
+    return true;
+  }
   function next() {
+    if (qi === 0 && STORE_OWNER_ANSWERS.indexOf(answers.situation) !== -1 && rerouteToMissionCtrl()) return;
     if (qi < QUESTIONS.length - 1) { qi++; renderQ(); } else { var done = {}; QUESTIONS.forEach(function (qq) { done[qq.key] = answers[qq.key] || null; }); done.total_questions = QUESTIONS.length; track("quiz_completed", done); show("contact"); var f = document.querySelector("#lead-form [name=name]"); if (f && !lead.name) f.focus({ preventScroll: true }); }
   }
   back.addEventListener("click", function () {
