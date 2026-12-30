@@ -32,8 +32,8 @@ const SOURCE_PAGE   = "quiz";
   $("yr").textContent = new Date().getFullYear();
 
   /* ---- analytics (PostHog). Every call is a safe no-op if PostHog is not loaded. ---- */
-  function track(name, props) {
-    try { if (window.posthog && window.posthog.capture) window.posthog.capture(name, props || {}); } catch (e) {}
+  function track(name, props, opts) {
+    try { if (window.posthog && window.posthog.capture) window.posthog.capture(name, props || {}, opts); } catch (e) {}
   }
   function stepInfo(name) {
     if (name === "intro") return { step: 0, question: "intro" };
@@ -161,7 +161,7 @@ const SOURCE_PAGE   = "quiz";
     } catch (e) {}
     dest.searchParams.set("rerouted_from", "eshq_quiz");
     rerouting = true;
-    track("quiz_rerouted_missionctrl", { answer: answers.situation || "" });
+    track("quiz_rerouted_missionctrl", { answer: answers.situation || "" }, { send_instantly: true, transport: "sendBeacon" });
     setTimeout(function () { location.assign(dest.toString()); }, 200);
     return true;
   }
