@@ -47,6 +47,11 @@ const SOURCE_PAGE   = "quiz";
     try {
       var qs = new URLSearchParams(location.search), keys = ["utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content", "utm_id", "fbclid", "gclid", "ttclid", "msclkid"];
       keys.forEach(function (k) { var v = qs.get(k); if (v) campaign[k] = v; });
+      try { // keep click ids for this session so a later quiz URL without params can still reroute them
+        var saved = JSON.parse(sessionStorage.getItem("esy_quiz_campaign") || "{}") || {};
+        keys.forEach(function (k) { if (campaign[k]) saved[k] = campaign[k]; });
+        sessionStorage.setItem("esy_quiz_campaign", JSON.stringify(saved));
+      } catch (e) {}
       var sp = { source_page: SOURCE_PAGE };
       Object.keys(campaign).forEach(function (k) { sp[k] = campaign[k]; });
       if (window.posthog && posthog.register) posthog.register(sp);
@@ -134,11 +139,12 @@ const SOURCE_PAGE   = "quiz";
   var REROUTE_KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content", "utm_id", "fbclid", "gclid", "ttclid", "msclkid"];
   var rerouting = false;
   function storedCampaign() {
-    var out = {}, sessionTouch = {}, sessionUtms = {};
+    var out = {}, sessionTouch = {}, sessionUtms = {}, quizCampaign = {};
     try { sessionTouch = JSON.parse(sessionStorage.getItem("esy_session_touch") || "{}") || {}; } catch (e) {}
     try { sessionUtms = JSON.parse(sessionStorage.getItem("esy_utms") || "{}") || {}; } catch (e) {}
+    try { quizCampaign = JSON.parse(sessionStorage.getItem("esy_quiz_campaign") || "{}") || {}; } catch (e) {}
     REROUTE_KEYS.forEach(function (k) {
-      var v = sessionTouch[k] || sessionUtms[k] || campaign[k] || "";
+      var v = sessionTouch[k] || sessionUtms[k] || quizCampaign[k] || campaign[k] || "";
       if (v) out[k] = v;
     });
     return out;
