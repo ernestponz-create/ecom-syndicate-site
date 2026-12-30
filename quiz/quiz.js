@@ -32,8 +32,8 @@ const SOURCE_PAGE   = "quiz";
   $("yr").textContent = new Date().getFullYear();
 
   /* ---- analytics (PostHog). Every call is a safe no-op if PostHog is not loaded. ---- */
-  function track(name, props) {
-    try { if (window.posthog && window.posthog.capture) window.posthog.capture(name, props || {}); } catch (e) {}
+  function track(name, props, opts) {
+    try { if (window.posthog && window.posthog.capture) window.posthog.capture(name, props || {}, opts); } catch (e) {}
   }
   function stepInfo(name) {
     if (name === "intro") return { step: 0, question: "intro" };
@@ -47,6 +47,11 @@ const SOURCE_PAGE   = "quiz";
     try {
       var qs = new URLSearchParams(location.search), keys = ["utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content", "utm_id", "fbclid", "gclid", "ttclid", "msclkid"];
       keys.forEach(function (k) { var v = qs.get(k); if (v) campaign[k] = v; });
+      try { // keep click ids for this session so a later quiz URL without params can still reroute them
+        var saved = JSON.parse(sessionStorage.getItem("esy_quiz_campaign") || "{}") || {};
+        keys.forEach(function (k) { if (campaign[k]) saved[k] = campaign[k]; });
+        sessionStorage.setItem("esy_quiz_campaign", JSON.stringify(saved));
+      } catch (e) {}
       var sp = { source_page: SOURCE_PAGE };
       Object.keys(campaign).forEach(function (k) { sp[k] = campaign[k]; });
       if (window.posthog && posthog.register) posthog.register(sp);
@@ -121,7 +126,47 @@ const SOURCE_PAGE   = "quiz";
     });
     show("q");
   }
+  /* ---- MissionCtrl reverse reroute ----
+     Existing store owners belong in the MissionCtrl webinar funnel.
+     Q1 "I have a store, but it's not profitable yet" / "I have a profitable store"
+     -> https://www.missionctrl.pro/webinar, keeping every query param (UTMs, fbclid, gclid)
+     and any UTMs saved earlier in the session, then adding rerouted_from=eshq_quiz.
+     Nothing is sent to the CRM here: the visitor has not given contact details yet. */
+  var MISSIONCTRL_WEBINAR = "https://www.missionctrl.pro/webinar";
+  var STORE_OWNER_ANSWERS = [
+    "I have a store, but it's not profitable yet",
+    "I have a profitable store" ];
+  var REROUTE_KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content", "utm_id", "fbclid", "gclid", "ttclid", "msclkid"];
+  var rerouting = false;
+  function storedCampaign() {
+    var out = {}, sessionTouch = {}, sessionUtms = {}, quizCampaign = {};
+    try { sessionTouch = JSON.parse(sessionStorage.getItem("esy_session_touch") || "{}") || {}; } catch (e) {}
+    try { sessionUtms = JSON.parse(sessionStorage.getItem("esy_utms") || "{}") || {}; } catch (e) {}
+    try { quizCampaign = JSON.parse(sessionStorage.getItem("esy_quiz_campaign") || "{}") || {}; } catch (e) {}
+    REROUTE_KEYS.forEach(function (k) {
+      var v = sessionTouch[k] || sessionUtms[k] || quizCampaign[k] || campaign[k] || "";
+      if (v) out[k] = v;
+    });
+    return out;
+  }
+  function rerouteToMissionCtrl() {
+    if (rerouting) return true;
+    var dest;
+    try { dest = new URL(MISSIONCTRL_WEBINAR); } catch (e) { return false; }
+    try {
+      var qs = new URLSearchParams(location.search);
+      qs.forEach(function (v, k) { if (k !== "rerouted_from") dest.searchParams.set(k, v); });
+      var stored = storedCampaign();
+      Object.keys(stored).forEach(function (k) { if (stored[k] && !dest.searchParams.get(k)) dest.searchParams.set(k, stored[k]); });
+    } catch (e) {}
+    dest.searchParams.set("rerouted_from", "eshq_quiz");
+    rerouting = true;
+    track("quiz_rerouted_missionctrl", { answer: answers.situation || "" }, { send_instantly: true, transport: "sendBeacon" });
+    setTimeout(function () { location.assign(dest.toString()); }, 200);
+    return true;
+  }
   function next() {
+    if (qi === 0 && STORE_OWNER_ANSWERS.indexOf(answers.situation) !== -1 && rerouteToMissionCtrl()) return;
     if (qi < QUESTIONS.length - 1) { qi++; renderQ(); } else { var done = {}; QUESTIONS.forEach(function (qq) { done[qq.key] = answers[qq.key] || null; }); done.total_questions = QUESTIONS.length; track("quiz_completed", done); show("contact"); var f = document.querySelector("#lead-form [name=name]"); if (f && !lead.name) f.focus({ preventScroll: true }); }
   }
   back.addEventListener("click", function () {
