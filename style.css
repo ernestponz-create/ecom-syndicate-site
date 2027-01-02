@@ -59,9 +59,15 @@ section{padding:clamp(64px,9vw,110px) 0}
 .hero h1{font-size:clamp(44px,8.4vw,92px)}
 .hero h1 span{display:block}
 .hero .lead{font-size:clamp(18px,2.4vw,22px);margin:22px 0 30px;max-width:40ch;color:var(--white)}
+.hero-panel{padding:clamp(28px,4vw,40px)}
+.hero-panel h2{font-size:clamp(28px,4vw,40px);margin-bottom:22px}
+.hero-panel ul{list-style:none;display:grid;gap:14px}
+.hero-panel li{display:flex;align-items:center;gap:12px;font-size:clamp(18px,2.2vw,22px);color:var(--white)}
+.hero-panel li:before{content:"";flex:0 0 10px;height:10px;border-radius:50%;background:var(--gold)}
 .hero .lead b{color:var(--gold-l);font-weight:600}
-.ctas{display:flex;flex-wrap:wrap;gap:14px;align-items:center}
-.cta-note{display:block;margin-top:14px;font-size:14px;color:var(--mute)}
+.ctas{display:flex;flex-wrap:wrap;gap:14px 18px;align-items:center}
+.cta-note{display:block;margin-top:0;font-size:14px;color:var(--mute);max-width:32ch}
+.final .cta-note{margin-inline:auto;max-width:36ch;text-align:center}
 .pills{display:flex;flex-wrap:wrap;gap:10px;margin-top:30px;list-style:none}
 .pills li{border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-size:14px;color:var(--mute);background:rgba(16,28,58,.6)}
 .pills b{color:var(--gold-l);font-family:Oswald,sans-serif;letter-spacing:.06em;font-weight:600;margin-right:6px}
@@ -115,10 +121,11 @@ section{padding:clamp(64px,9vw,110px) 0}
 .ceo .meta{padding:24px}
 .role{font-family:Oswald,sans-serif;text-transform:uppercase;letter-spacing:.16em;color:var(--gold-l);font-size:14px;margin:4px 0 10px}
 .ceo .meta p{color:var(--mute);font-size:16px}
-.roles{display:grid;gap:14px;margin-top:28px}
-@media(min-width:700px){.roles{grid-template-columns:repeat(3,1fr)}}
+.roles{display:grid;gap:14px;margin-top:40px}
+@media(min-width:700px){.roles{grid-template-columns:repeat(2,1fr)}}
 .roles .card{padding:22px}
 .roles .card h3{font-size:19px}
+.roles .card p{color:var(--mute);margin-top:10px;font-size:16px}
 
 /* faq */
 .faq{max-width:840px}
@@ -159,7 +166,7 @@ footer a:hover{color:var(--gold-l)}
 .reveal.in{opacity:1;transform:none}
 .no-js .reveal{opacity:1;transform:none}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-@media(max-width:560px){.ctas .btn{width:100%;font-size:16px;padding:15px 20px;letter-spacing:.08em}}
+@media(max-width:560px){.ctas .btn{width:100%;font-size:16px;padding:15px 20px;letter-spacing:.08em}.cta-note{max-width:none}}
 picture{display:block}
 .team .group{display:flex;flex-direction:column}
 .team .group picture{flex:1;min-height:0}
